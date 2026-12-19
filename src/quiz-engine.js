@@ -21,17 +21,22 @@
     return map;
   }
 
-  function getPoolStats(questions, seenIds, mistakeIds, unitFilter) {
+  function getPoolStats(questions, seenIds, mistakeIds, unitFilter, levelFilter) {
     var seenMap = toLookup(seenIds);
     var mistakeMap = toLookup(mistakeIds);
     var byUnit = {};
+    var byLevel = { A1: 0, A2: 0, B1: 0, B2: 0 };
     var total = 0;
     var seen = 0;
     var remaining = 0;
     var mistakes = 0;
+    var lvl = levelFilter && levelFilter !== "all" ? levelFilter : null;
 
     for (var i = 0; i < questions.length; i++) {
       var q = questions[i];
+      var qLevel = q.level || "A2";
+      if (byLevel[qLevel] !== undefined) byLevel[qLevel]++;
+
       if (!byUnit[q.unit]) {
         byUnit[q.unit] = { total: 0, seen: 0, remaining: 0, mistakes: 0 };
       }
@@ -39,12 +44,14 @@
       var isSeen = Boolean(seenMap[q.id]);
       var isMistake = Boolean(mistakeMap[q.id]);
 
-      byUnit[q.unit].total++;
-      if (isSeen) byUnit[q.unit].seen++;
-      else byUnit[q.unit].remaining++;
-      if (isMistake) byUnit[q.unit].mistakes++;
+      if (!lvl || qLevel === lvl) {
+        byUnit[q.unit].total++;
+        if (isSeen) byUnit[q.unit].seen++;
+        else byUnit[q.unit].remaining++;
+        if (isMistake) byUnit[q.unit].mistakes++;
+      }
 
-      if (!unitFilter || unitFilter === "all" || q.unit === unitFilter) {
+      if ((!unitFilter || unitFilter === "all" || q.unit === unitFilter) && (!lvl || qLevel === lvl)) {
         total++;
         if (isSeen) seen++;
         else remaining++;
@@ -57,7 +64,8 @@
       seen: seen,
       remaining: remaining,
       mistakes: mistakes,
-      byUnit: byUnit
+      byUnit: byUnit,
+      byLevel: byLevel
     };
   }
 
@@ -67,10 +75,14 @@
     var mistakeMap = toLookup(opts.mistakeIds);
     var mode = opts.mode || "practice";
     var unitFilter = opts.unitFilter || "all";
+    var levelFilter = opts.levelFilter || "all";
     var count = typeof opts.count === "number" && opts.count > 0 ? opts.count : 10;
 
     var candidates = questions.filter(function (q) {
       if (unitFilter !== "all" && q.unit !== unitFilter) {
+        return false;
+      }
+      if (levelFilter !== "all" && (q.level || "A2") !== levelFilter) {
         return false;
       }
       if (mode === "mistakes") {
@@ -142,8 +154,8 @@
   }
 
   function formatShareText(result, meta) {
-    var brand = (meta && meta.brand) || "Doğuşun Gülleri";
-    var course = (meta && meta.course) || "ING 203";
+    var brand = (meta && meta.brand) || "Englisheesh";
+    var course = (meta && meta.course) || "A1–B2 Pratik";
     return [
       brand + " · " + course,
       "Not: " + result.grade + " (%" + result.percent + ") — " + result.correct + "/" + result.total + " Doğru",

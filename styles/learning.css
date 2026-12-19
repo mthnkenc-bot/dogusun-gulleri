@@ -1,0 +1,1094 @@
+/* ==========================================================================
+   EngliStudy — Learning Studios, Dialogue Stage, CEFR Ladder & Matching
+   Dark anthracite + alabaster + restrained crimson editorial palette
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Two-Character Dialogue Stage & Speech Bubbles
+   -------------------------------------------------------------------------- */
+
+.dialogue-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 18px 20px;
+  margin-bottom: 18px;
+  background: rgba(17, 18, 22, 0.72);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 1px 0 rgba(232, 230, 225, 0.04);
+}
+
+.dialogue-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 0;
+  animation: es-rise var(--t-base) var(--ease-out) both;
+}
+
+.dialogue-row.is-right {
+  flex-direction: row-reverse;
+}
+
+.dialogue-speaker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 68px;
+  width: 68px;
+  min-width: 0;
+}
+
+.dialogue-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--bg-surface-2);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+  transition: transform var(--t-fast) var(--ease-out);
+}
+
+.dialogue-avatar svg {
+  width: 52px;
+  height: 52px;
+  display: block;
+}
+
+.dialogue-row.is-right .dialogue-avatar svg {
+  transform: scaleX(-1);
+}
+
+.dialogue-role {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  color: var(--text-muted);
+  text-align: center;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.dialogue-row.is-right .dialogue-role {
+  color: var(--accent-text);
+  opacity: 0.88;
+}
+
+.speech-bubble {
+  position: relative;
+  flex: 0 1 auto;
+  max-width: min(82%, 560px);
+  min-width: 0;
+  padding: 13px 16px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  border-bottom-left-radius: 4px;
+  color: var(--text-primary);
+  font-size: clamp(0.98rem, 1.9vw, 1.08rem);
+  font-weight: 500;
+  line-height: 1.56;
+  overflow-wrap: break-word;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(232, 230, 225, 0.04);
+}
+
+.speech-bubble::before,
+.speech-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: 10px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+
+.speech-bubble::before {
+  left: -8px;
+  border-width: 7px 8px 7px 0;
+  border-color: transparent var(--border-strong) transparent transparent;
+}
+
+.speech-bubble::after {
+  left: -6px;
+  border-width: 6px 7px 6px 0;
+  border-color: transparent var(--bg-surface-2) transparent transparent;
+}
+
+.speech-bubble.is-right {
+  background: rgba(217, 38, 50, 0.09);
+  border-color: rgba(217, 38, 50, 0.34);
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: 4px;
+}
+
+.speech-bubble.is-right::before {
+  left: auto;
+  right: -8px;
+  border-width: 7px 0 7px 8px;
+  border-color: transparent transparent transparent rgba(217, 38, 50, 0.34);
+}
+
+.speech-bubble.is-right::after {
+  left: auto;
+  right: -6px;
+  border-width: 6px 0 6px 7px;
+  border-color: transparent transparent transparent #22171B;
+}
+
+.speech-bubble.is-blank {
+  border-style: dashed;
+  border-color: var(--border-accent);
+  background: rgba(217, 38, 50, 0.07);
+}
+
+.speech-bubble.is-blank::before {
+  border-right-color: var(--border-accent);
+}
+
+.speech-bubble.is-blank.is-right::before {
+  border-right-color: transparent;
+  border-left-color: var(--border-accent);
+}
+
+.speech-bubble-text {
+  margin: 0;
+}
+
+.dialogue-blank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 1.48em;
+  padding: 0 10px;
+  margin: 0 3px;
+  vertical-align: baseline;
+  border-radius: 6px;
+  border: 1px dashed rgba(242, 85, 96, 0.65);
+  background: rgba(217, 38, 50, 0.14);
+  color: var(--accent-text);
+  font-size: 0.88em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.dialogue-followup {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--accent);
+  background: rgba(232, 230, 225, 0.03);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+/* --------------------------------------------------------------------------
+   2. Reading Passage Editorial Banner
+   -------------------------------------------------------------------------- */
+
+.reading-banner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, rgba(30, 33, 41, 0.92) 0%, rgba(17, 18, 22, 0.88) 100%);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.reading-banner-art {
+  flex: 0 0 168px;
+  width: 168px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: rgba(17, 18, 22, 0.68);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.reading-banner-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.reading-banner-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.reading-banner-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.reading-banner-title {
+  font-size: clamp(0.98rem, 1.8vw, 1.12rem);
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--text-primary);
+  overflow-wrap: break-word;
+}
+
+.reading-banner-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.reading-banner-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--offwhite-soft);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* --------------------------------------------------------------------------
+   3. Grammar & Vocabulary Micro-Cue
+   -------------------------------------------------------------------------- */
+
+.grammar-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 13px 6px 7px;
+  margin-bottom: 14px;
+  background: rgba(30, 33, 41, 0.72);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  max-width: 100%;
+}
+
+.grammar-cue-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(17, 18, 22, 0.75);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.grammar-cue-icon svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.grammar-cue-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+  overflow-wrap: break-word;
+}
+
+/* --------------------------------------------------------------------------
+   4. CEFR Ladder & Level Progression Cards
+   -------------------------------------------------------------------------- */
+
+.cefr-ladder {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 22px;
+  min-width: 0;
+}
+
+.cefr-ladder-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.cefr-ladder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.cefr-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+  transition:
+    transform var(--t-fast) var(--ease-out),
+    border-color var(--t-base) var(--ease-out),
+    background var(--t-base) var(--ease-out),
+    box-shadow var(--t-base) var(--ease-out);
+}
+
+.cefr-card.is-unlocked {
+  border-color: var(--border-strong);
+}
+
+.cefr-card.is-unlocked:hover {
+  transform: translateY(-2px);
+  border-color: var(--offwhite-border);
+  box-shadow: var(--shadow-soft);
+}
+
+.cefr-card.is-active {
+  border-color: var(--border-accent);
+  background: linear-gradient(180deg, rgba(217, 38, 50, 0.08) 0%, var(--bg-surface-2) 100%);
+  box-shadow: 0 0 0 1px rgba(217, 38, 50, 0.16), var(--shadow-soft);
+}
+
+.cefr-card.is-passed {
+  border-color: var(--correct-border);
+  background: linear-gradient(180deg, rgba(56, 193, 114, 0.08) 0%, var(--bg-surface-2) 100%);
+}
+
+.cefr-card.is-locked {
+  opacity: 0.68;
+  background: rgba(23, 25, 31, 0.72);
+  border-style: dashed;
+  border-color: var(--border-subtle);
+}
+
+.cefr-level-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--offwhite-soft);
+  border: 1px solid var(--border-strong);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+}
+
+.cefr-card.is-active .cefr-level-tag {
+  background: var(--accent-soft);
+  border-color: var(--border-accent);
+  color: var(--accent-text);
+}
+
+.cefr-card.is-passed .cefr-level-tag {
+  background: var(--correct-soft);
+  border-color: var(--correct-border);
+  color: var(--correct);
+}
+
+.cefr-pillars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cefr-pillar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.cefr-pillar-row.is-pass {
+  color: var(--text-primary);
+}
+
+.cefr-pillar-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cefr-pillar-bar {
+  position: relative;
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(232, 230, 225, 0.08);
+  overflow: hidden;
+}
+
+.cefr-pillar-bar > span,
+.cefr-pillar-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width var(--t-slow) var(--ease-out);
+}
+
+.cefr-pillar-row.is-pass .cefr-pillar-bar > span,
+.cefr-pillar-row.is-pass .cefr-pillar-bar-fill {
+  background: var(--correct);
+}
+
+.cefr-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cefr-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(17, 18, 22, 0.65);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.cefr-unlock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition: background var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
+}
+
+.cefr-unlock-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.cefr-unlock-btn:disabled {
+  background: var(--bg-surface-3);
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
+  cursor: not-allowed;
+}
+
+.cefr-speaking-soon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--border-subtle);
+  background: rgba(232, 230, 225, 0.025);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* --------------------------------------------------------------------------
+   5. Word Matching Studio (EN <-> TR)
+   -------------------------------------------------------------------------- */
+
+.matching-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.matching-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  background: rgba(17, 18, 22, 0.68);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+}
+
+.matching-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  min-width: 0;
+}
+
+.match-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.match-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.38;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  transition:
+    transform var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
+    background var(--t-fast) var(--ease-out),
+    opacity var(--t-base) var(--ease-out),
+    box-shadow var(--t-fast) var(--ease-out);
+}
+
+.match-tile:hover:not(.is-matched):not(:disabled) {
+  background: var(--bg-surface-3);
+  border-color: var(--offwhite-border);
+  transform: translateY(-1px);
+}
+
+.match-tile.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 2px rgba(217, 38, 50, 0.24);
+}
+
+.match-tile.is-matched {
+  border-color: var(--correct-border);
+  background: var(--correct-soft);
+  color: var(--correct);
+  cursor: default;
+  opacity: 0.78;
+}
+
+.match-tile.is-wrong {
+  border-color: var(--wrong-border);
+  background: var(--wrong-soft);
+  color: var(--wrong);
+  animation: es-shake 320ms var(--ease-out);
+}
+
+.match-context-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 16px;
+  background: rgba(56, 193, 114, 0.07);
+  border: 1px solid var(--correct-border);
+  border-left: 3px solid var(--correct);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+  animation: es-rise var(--t-base) var(--ease-out) both;
+}
+
+.match-context-bar .match-context-en {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.match-context-bar .match-context-tr {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   6. Translation Studio
+   -------------------------------------------------------------------------- */
+
+.translation-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.translation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.translation-dir-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border-accent);
+  color: var(--accent-text);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.translation-source {
+  padding: 16px 18px;
+  background: rgba(17, 18, 22, 0.72);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: clamp(1.04rem, 2.1vw, 1.22rem);
+  font-weight: 600;
+  line-height: 1.54;
+  overflow-wrap: break-word;
+}
+
+.translation-input {
+  width: 100%;
+  min-height: 92px;
+  padding: 14px 16px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  resize: vertical;
+  transition: border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+}
+
+.translation-input::placeholder {
+  color: var(--text-muted);
+}
+
+.translation-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.word-bank-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--offwhite-soft);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.word-bank-toggle:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.word-bank-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(17, 18, 22, 0.56);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.word-bank-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 500;
+  transition:
+    background var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
+    transform var(--t-fast) var(--ease-out),
+    opacity var(--t-fast) var(--ease-out);
+}
+
+.word-bank-chip:hover:not(.is-used) {
+  background: var(--bg-surface-3);
+  border-color: var(--offwhite-border);
+  transform: translateY(-1px);
+}
+
+.word-bank-chip.is-used {
+  opacity: 0.38;
+  border-style: dashed;
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.translation-feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-2);
+  font-size: 0.92rem;
+  line-height: 1.56;
+  overflow-wrap: break-word;
+  animation: es-rise var(--t-base) var(--ease-out) both;
+}
+
+.translation-feedback.is-exact {
+  background: var(--correct-soft);
+  border-color: var(--correct-border);
+  color: var(--text-primary);
+}
+
+.translation-feedback.is-exact strong {
+  color: var(--correct);
+}
+
+.translation-feedback.is-close {
+  background: rgba(232, 230, 225, 0.06);
+  border-color: var(--offwhite-border);
+  color: var(--text-primary);
+}
+
+.translation-feedback.is-close strong {
+  color: var(--text-primary);
+}
+
+.translation-feedback.is-wrong {
+  background: var(--wrong-soft);
+  border-color: var(--wrong-border);
+  color: var(--text-primary);
+}
+
+.translation-feedback.is-wrong strong {
+  color: var(--wrong);
+}
+
+/* --------------------------------------------------------------------------
+   7. Placement Flow & Level Unlock Banner
+   -------------------------------------------------------------------------- */
+
+.placement-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.placement-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.placement-stepper::-webkit-scrollbar {
+  display: none;
+}
+
+.placement-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 0 auto;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out), color var(--t-base) var(--ease-out);
+}
+
+.placement-step.is-active {
+  background: var(--accent-soft);
+  border-color: var(--border-accent);
+  color: var(--accent-text);
+}
+
+.placement-step.is-done {
+  background: var(--correct-soft);
+  border-color: var(--correct-border);
+  color: var(--correct);
+}
+
+.level-unlock-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 22px;
+  background: linear-gradient(135deg, rgba(217, 38, 50, 0.14) 0%, rgba(23, 25, 31, 0.96) 58%, rgba(56, 193, 114, 0.08) 100%);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  color: var(--text-primary);
+  animation: es-rise var(--t-slow) var(--ease-out) both;
+}
+
+.level-unlock-banner strong {
+  color: var(--text-primary);
+  font-size: 1.04rem;
+}
+
+.level-unlock-banner p {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+/* --------------------------------------------------------------------------
+   8. Subtle Motion Keyframes
+   -------------------------------------------------------------------------- */
+
+@keyframes es-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes es-shake {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  78% { transform: translateX(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialogue-row,
+  .match-context-bar,
+  .translation-feedback,
+  .level-unlock-banner,
+  .match-tile.is-wrong {
+    animation: none;
+  }
+
+  .cefr-card,
+  .cefr-pillar-bar > span,
+  .cefr-pillar-bar-fill,
+  .match-tile,
+  .word-bank-chip {
+    transition: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   9. Responsive Mobile Rules (<= 680px & <= 420px, zero overflow at 390px)
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 680px) {
+  .dialogue-stage {
+    padding: 14px 12px 16px;
+    gap: 14px;
+  }
+
+  .dialogue-row {
+    gap: 10px;
+  }
+
+  .dialogue-speaker {
+    flex: 0 0 56px;
+    width: 56px;
+  }
+
+  .dialogue-avatar,
+  .dialogue-avatar svg {
+    width: 44px;
+    height: 44px;
+  }
+
+  .dialogue-role {
+    font-size: 0.64rem;
+  }
+
+  .speech-bubble {
+    max-width: calc(100% - 66px);
+    padding: 11px 13px;
+    font-size: 0.94rem;
+  }
+
+  .reading-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .reading-banner-art {
+    flex: 0 0 auto;
+    width: 100%;
+    height: 86px;
+  }
+
+  .cefr-ladder,
+  .matching-shell,
+  .translation-card {
+    padding: 18px 16px;
+    border-radius: var(--radius-lg);
+  }
+
+  .cefr-ladder-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .matching-board {
+    gap: 10px;
+  }
+
+  .match-tile {
+    min-height: 50px;
+    padding: 10px 10px;
+    font-size: 0.88rem;
+  }
+
+  .level-unlock-banner {
+    padding: 15px 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .dialogue-stage {
+    padding: 12px 10px 14px;
+    gap: 12px;
+  }
+
+  .dialogue-speaker {
+    flex: 0 0 48px;
+    width: 48px;
+  }
+
+  .dialogue-avatar,
+  .dialogue-avatar svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .dialogue-role {
+    font-size: 0.6rem;
+  }
+
+  .speech-bubble {
+    max-width: calc(100% - 58px);
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .cefr-ladder,
+  .matching-shell,
+  .translation-card {
+    padding: 14px 12px;
+  }
+
+  .matching-hud {
+    padding: 10px 12px;
+    font-size: 0.8rem;
+  }
+
+  .matching-board {
+    gap: 8px;
+  }
+
+  .match-tile {
+    min-height: 48px;
+    padding: 9px 8px;
+    font-size: 0.82rem;
+  }
+
+  .word-bank-chip {
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+  }
+
+  .placement-step {
+    padding: 6px 10px;
+    font-size: 0.72rem;
+  }
+
+  .level-unlock-banner {
+    padding: 14px 13px;
+  }
+}

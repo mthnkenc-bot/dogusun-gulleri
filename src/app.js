@@ -7,6 +7,7 @@
   var appState = {
     view: "lobby",
     mode: "practice",
+    levelFilter: "A1",
     unitFilter: "all",
     lastUnitFilter: "all",
     unitsStatusFilter: "all",
@@ -14,13 +15,18 @@
     rulesUnitFilter: "all",
     rulesQuery: "",
     reviewTab: "wrong",
+    authTab: "signup",
+    authGateReason: null,
+    pendingQuizAfterAuth: null,
     storage: null,
     quiz: null,
     lastResult: null,
     graduatedIds: [],
     timerId: null,
     modalConfirmFn: null,
-    toastTimerId: null
+    toastTimerId: null,
+    lastAdminActive: false,
+    currentHeroVideoKey: ""
   };
 
   function $(id) {
@@ -142,19 +148,88 @@
   }
 
   function formatBrandHtml(brandText) {
-    var parts = String(brandText || "DOĞUŞUN GÜLLERİ").trim().split(/\s+/);
+    var clean = String(brandText || "Englisheesh").trim();
+    if (clean.toLowerCase() === "englisheesh") {
+      return '<span class="brand-engli">Engli</span><span class="brand-study">sheesh</span>';
+    }
+    var parts = clean.split(/\s+/);
     if (parts.length <= 1) return escapeHtml(parts[0] || "");
     var last = parts.pop();
-    return escapeHtml(parts.join(" ")) + ' <span class="brand-accent">' + escapeHtml(last) + "</span>";
+    return escapeHtml(parts.join(" ")) + ' <span class="brand-study">' + escapeHtml(last) + "</span>";
+  }
+
+  function syncAccountUi() {
+    var Auth = root.INGStudio && root.INGStudio.Auth;
+    var user = Auth && Auth.getUser ? Auth.getUser() : null;
+    var isAdmin = Boolean(Auth && Auth.isAdmin && Auth.isAdmin());
+    var loginBtn = $("btn-nav-auth");
+    var chipWrap = $("account-chip-wrap");
+    var adminNavBtn = $("btn-nav-admin");
+    var adminMenuBtn = $("btn-account-admin");
+    if (!loginBtn || !chipWrap) return;
+
+    if (adminNavBtn) {
+      adminNavBtn.classList.toggle("hidden", !isAdmin);
+      adminNavBtn.classList.toggle("is-active", appState.view === "admin");
+    }
+    if (adminMenuBtn) {
+      adminMenuBtn.classList.toggle("hidden", !isAdmin);
+    }
+    if (root.INGStudio.QuickDock && root.INGStudio.QuickDock.render) {
+      root.INGStudio.QuickDock.render();
+    }
+
+    // Toggle default admin level bypass on role transitions
+    if (isAdmin !== appState.lastAdminActive) {
+      appState.lastAdminActive = isAdmin;
+      var M = root.INGStudio && root.INGStudio.Mastery;
+      if (M && M.setAdminBypass) {
+        M.setAdminBypass(isAdmin);
+      }
+      if (!isAdmin && appState.view === "admin") {
+        switchView("lobby");
+      }
+      if (appState.view === "lobby" && appState.storage) {
+        renderLobby();
+      }
+    }
+
+    if (user) {
+      loginBtn.classList.add("hidden");
+      chipWrap.classList.remove("hidden");
+      var displayName = user.displayName || (user.email ? user.email.split("@")[0] : "Kullanıcı");
+      $("account-chip-avatar").textContent = displayName.charAt(0).toUpperCase();
+      $("account-chip-name").textContent = displayName;
+      $("account-menu-name").textContent = displayName;
+      $("account-menu-email").textContent = user.email || (user.isPreview ? "Yerel önizleme oturumu" : "");
+      var badgeEl = $("account-chip-badge");
+      if (badgeEl) {
+        if (isAdmin) {
+          badgeEl.textContent = "ADMIN";
+          badgeEl.classList.add("is-admin");
+          badgeEl.classList.remove("hidden");
+        } else if (user.isPreview) {
+          badgeEl.textContent = "Önizleme";
+          badgeEl.classList.remove("is-admin");
+          badgeEl.classList.remove("hidden");
+        } else {
+          badgeEl.classList.remove("is-admin");
+          badgeEl.classList.add("hidden");
+        }
+      }
+    } else {
+      loginBtn.classList.remove("hidden");
+      chipWrap.classList.add("hidden");
+      var menu = $("account-menu");
+      if (menu) menu.hidden = true;
+    }
   }
 
   function syncTopbar() {
     var data = root.INGStudioData;
     $("topbar-brand").innerHTML = formatBrandHtml(data.meta.brand);
     $("topbar-course").textContent = data.meta.course;
-    $("topbar-draft-badge").textContent = data.meta.isDraft
-      ? "TASLAK · " + data.questions.length + " ÖRNEK"
-      : "FİNAL ARŞİVİ · " + data.questions.length + " SORU";
+    $("topbar-draft-badge").textContent = "A1–B2 HAVUZ · " + data.questions.length + " SORU";
 
     var mCount = appState.storage.mistakeIds.length;
     var badge = $("topbar-mistake-count");
@@ -170,10 +245,29 @@
     if (tabUnits) tabUnits.textContent = String((data.units || []).length);
     var tabRules = $("tab-rules-count");
     if (tabRules) tabRules.textContent = String(getUniqueRuleQuestions(data.questions).length);
+    var learnData = root.EngliStudyLearning || {};
+    var tabMatch = $("tab-matching-count");
+    if (tabMatch && learnData.matching) {
+      var mc = 0;
+      ["A1", "A2", "B1", "B2"].forEach(function (lv) { if (Array.isArray(learnData.matching[lv])) mc += learnData.matching[lv].length; });
+      tabMatch.textContent = String(mc);
+    }
+    var tabTrans = $("tab-translation-count");
+    if (tabTrans && learnData.translation) {
+      var tc = 0;
+      ["A1", "A2", "B1", "B2"].forEach(function (lv) { if (Array.isArray(learnData.translation[lv])) tc += learnData.translation[lv].length; });
+      tabTrans.textContent = String(tc);
+    }
+
+    var isAuth = appState.view === "auth";
+    var topbarEl = document.querySelector(".topbar");
+    if (topbarEl) {
+      topbarEl.classList.toggle("hidden", isAuth);
+    }
 
     var tabsBar = $("course-tabs-bar");
     if (tabsBar) {
-      tabsBar.classList.toggle("hidden", appState.view === "quiz");
+      tabsBar.classList.toggle("hidden", appState.view === "quiz" || appState.view === "placement" || appState.view === "admin" || isAuth);
     }
 
     var heroLanding = $("hero-landing");
@@ -194,24 +288,130 @@
     }
 
     $("btn-nav-mistakes").classList.toggle("is-active", appState.view === "mistakes");
-    $("btn-nav-lobby").classList.toggle("hidden", appState.view === "lobby");
+    var navTransBtn = $("btn-nav-translator");
+    if (navTransBtn) navTransBtn.classList.toggle("is-active", appState.view === "translator");
+    $("btn-nav-lobby").classList.toggle("hidden", appState.view === "lobby" || isAuth);
 
     var soundBtn = $("btn-sound-toggle");
     var soundOn = appState.storage.soundEnabled;
     $("sound-icon-slot").innerHTML = soundOn ? soundOnSvg() : soundOffSvg();
     soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
     soundBtn.title = soundOn ? "Ses efektleri açık" : "Ses efektleri kapalı";
+    syncAccountUi();
   }
 
   function switchView(viewName) {
+    var prev = appState.view;
     appState.view = viewName;
-    var views = ["lobby", "units", "mistakes", "rules", "quiz", "results"];
+    var views = ["lobby", "units", "mistakes", "rules", "quiz", "results", "auth", "matching", "translation", "placement", "admin", "translator", "speaking"];
     for (var i = 0; i < views.length; i++) {
       var el = $("view-" + views[i]);
       if (el) el.classList.toggle("hidden", views[i] !== viewName);
     }
+    var Backdrop = root.INGStudio && root.INGStudio.AuthBackdrop;
+    if (Backdrop) {
+      if (viewName === "auth") {
+        var canvas = $("auth-backdrop-canvas");
+        if (canvas) Backdrop.start(canvas);
+      } else if (prev === "auth") {
+        Backdrop.stop();
+      }
+    }
+    var Scratch = root.INGStudio && root.INGStudio.Scratchpad;
+    if (Scratch && Scratch.setView) {
+      Scratch.setView(viewName);
+      if (viewName !== "quiz") {
+        Scratch.setContext("view-" + viewName);
+      }
+    }
+    var SelTrans = root.INGStudio && root.INGStudio.SelectionTranslator;
+    if (SelTrans && SelTrans.setEnabled) {
+      SelTrans.setEnabled(viewName === "results");
+    }
+    if (prev === "speaking" && viewName !== "speaking" && root.INGStudio.SpeakingUI && root.INGStudio.SpeakingUI.stopActiveMic) {
+      root.INGStudio.SpeakingUI.stopActiveMic();
+    }
     syncTopbar();
     root.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openAuthView(opts) {
+    opts = opts || {};
+    appState.authGateReason = opts.gateReason || null;
+    appState.authTab = opts.tab || "signup";
+    syncAuthFormUi();
+    switchView("auth");
+  }
+
+  function syncAuthFormUi() {
+    var Auth = root.INGStudio && root.INGStudio.Auth;
+    var isConfigured = Boolean(Auth && Auth.isConfigured && Auth.isConfigured());
+    var isSignup = appState.authTab === "signup";
+
+    $("auth-tab-signup").classList.toggle("is-active", isSignup);
+    $("auth-tab-signup").setAttribute("aria-selected", isSignup ? "true" : "false");
+    $("auth-tab-signin").classList.toggle("is-active", !isSignup);
+    $("auth-tab-signin").setAttribute("aria-selected", !isSignup ? "true" : "false");
+
+    $("auth-field-name").classList.toggle("hidden", !isSignup);
+    $("auth-password").setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
+    $("auth-card-title").textContent = isSignup ? "Hesabını Oluştur" : "Tekrar Hoş Geldin";
+    $("auth-card-subtitle").textContent = isSignup
+      ? "Ücretsiz kayıt ol ve tüm A1–B2 testlerinin kilidini aç."
+      : "Kaldığın yerden devam etmek için giriş yap.";
+    $("auth-submit-btn").textContent = isSignup ? "Ücretsiz Kayıt Ol" : "Giriş Yap";
+
+    var gateBanner = $("auth-gate-banner");
+    if (gateBanner) {
+      gateBanner.classList.toggle("hidden", appState.authGateReason !== "free-limit");
+    }
+
+    var previewBox = $("auth-preview-box");
+    if (previewBox) {
+      previewBox.classList.toggle("hidden", isConfigured);
+    }
+
+    var alertEl = $("auth-alert");
+    if (alertEl) alertEl.hidden = true;
+  }
+
+  function showAuthAlert(msg, kind) {
+    var el = $("auth-alert");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "auth-alert is-" + (kind || "info");
+    el.hidden = false;
+  }
+
+  async function handlePostAuthSuccess(user) {
+    var Auth = root.INGStudio && root.INGStudio.Auth;
+    if (Auth && Auth.isConfigured && Auth.isConfigured() && user && !user.isPreview) {
+      try {
+        var cloud = await Auth.pullCloudProgress();
+        if (cloud) {
+          var merged = Auth.mergeProgress(appState.storage, cloud);
+          appState.storage = root.INGStudio.Storage.save(merged);
+        }
+        await Auth.pushCloudProgress(appState.storage);
+      } catch (e) {}
+    }
+
+    syncAccountUi();
+    renderLobby();
+    var pending = appState.pendingQuizAfterAuth;
+    var pendingFn = appState.pendingActionAfterAuth;
+    appState.pendingQuizAfterAuth = null;
+    appState.pendingActionAfterAuth = null;
+    appState.authGateReason = null;
+
+    showToast("Hoş geldin, " + ((user && user.displayName) || "Englisheesh") + "!");
+    if (typeof pendingFn === "function") {
+      pendingFn();
+    } else if (pending) {
+      startQuiz(pending.mode, pending.unitId);
+    } else {
+      switchView("lobby");
+    }
   }
 
   function getUnitStatus(ust) {
@@ -266,7 +466,30 @@
   function renderLobby() {
     var data = root.INGStudioData;
     var Engine = root.INGStudio.Engine;
-    var globalStats = Engine.getPoolStats(data.questions, appState.storage.seenIds, appState.storage.mistakeIds, "all");
+    var globalStats = Engine.getPoolStats(data.questions, appState.storage.seenIds, appState.storage.mistakeIds, "all", appState.levelFilter);
+
+    // Render CEFR Mastery Ladder
+    if (root.INGStudio.LearningUI && root.INGStudio.LearningUI.renderLadder) {
+      root.INGStudio.LearningUI.renderLadder();
+    }
+
+    // Level filter chips (enforce lock badges)
+    var M = root.INGStudio.Mastery;
+    var lvlChips = document.querySelectorAll("#lobby-level-chips [data-level]");
+    for (var lc = 0; lc < lvlChips.length; lc++) {
+      var lv = lvlChips[lc].getAttribute("data-level");
+      var isLocked = lv !== "all" && M && !M.isLevelUnlocked(appState.storage.mastery, lv);
+      var isLvlAct = lv === appState.levelFilter;
+      lvlChips[lc].classList.toggle("is-active", isLvlAct);
+      lvlChips[lc].setAttribute("aria-pressed", isLvlAct ? "true" : "false");
+      lvlChips[lc].textContent = lv === "all" ? "Tümü" : (isLocked ? "🔒 " + lv : lv);
+    }
+    var lvlHint = $("level-hint");
+    if (lvlHint) {
+      lvlHint.textContent = appState.levelFilter === "all"
+        ? "Tüm seviyeler · " + globalStats.total + " soru"
+        : appState.levelFilter + " seviyesi · " + globalStats.total + " soru";
+    }
 
     // Mode buttons
     var modeBtns = document.querySelectorAll("[data-mode]");
@@ -296,7 +519,7 @@
     var examSub = $("exam-mode-sub");
     if (examSub) {
       examSub.textContent = globalStats.remaining > 0
-        ? (data.meta.examMinutes || 30) + ":00 geri sayım · " + examSize + " soru gerçek final"
+        ? (data.meta.examMinutes || 30) + ":00 geri sayım · " + examSize + " soru süreli deneme"
         : "Havuz tamamlandı · sıfırlanabilir";
     }
 
@@ -304,7 +527,7 @@
       startLabel.textContent = "Havuz Tamamlandı · Sıfırla ve Başla";
       startBtn.dataset.poolExhausted = "1";
     } else if (appState.mode === "exam") {
-      startLabel.textContent = "Yeni " + targetSize + " Soruluk Final Provası Başlat";
+      startLabel.textContent = "Yeni " + targetSize + " Soruluk Süreli Deneme Başlat";
       startBtn.dataset.poolExhausted = "0";
     } else {
       startLabel.textContent = "Yeni " + targetSize + " Soruluk Test Başlat";
@@ -633,6 +856,19 @@
   }
 
   function startQuiz(mode, explicitUnitId) {
+    var Auth = root.INGStudio && root.INGStudio.Auth;
+    var isAuthed = Boolean(Auth && Auth.isAuthenticated && Auth.isAuthenticated());
+    var freeLimit = (root.EngliStudyConfig && typeof root.EngliStudyConfig.guestFreeTests === "number")
+      ? root.EngliStudyConfig.guestFreeTests
+      : 1;
+
+    if (!isAuthed && (appState.storage.guestTestsCompleted || 0) >= freeLimit) {
+      appState.pendingQuizAfterAuth = { mode: mode, unitId: explicitUnitId || "all" };
+      openAuthView({ gateReason: "free-limit", tab: "signup" });
+      showToast("İlk ücretsiz testini tamamladın. Devam etmek için kayıt ol veya giriş yap.");
+      return;
+    }
+
     var data = root.INGStudioData;
     var Engine = root.INGStudio.Engine;
     var count = (mode === "exam" || mode === "mistakes")
@@ -643,12 +879,30 @@
       appState.lastUnitFilter = unitFilter;
     }
 
+    var M = root.INGStudio && root.INGStudio.Mastery;
+    var effectiveLevel = mode === "mistakes" || unitFilter !== "all" ? "all" : appState.levelFilter;
+    if (effectiveLevel !== "all" && M && !M.isLevelUnlocked(appState.storage.mastery, effectiveLevel)) {
+      if (root.INGStudio.LearningUI && root.INGStudio.LearningUI.openPlacementPrompt) {
+        root.INGStudio.LearningUI.openPlacementPrompt(effectiveLevel);
+      }
+      return;
+    }
+
+    var questionSource = data.questions;
+    if (effectiveLevel === "all" && mode !== "mistakes" && unitFilter === "all" && M) {
+      // Only draw from unlocked CEFR levels so locked levels remain gated
+      questionSource = data.questions.filter(function (q) {
+        return M.isLevelUnlocked(appState.storage.mastery, q.level || "A1");
+      });
+    }
+
     var pool = Engine.buildQuiz({
-      questions: data.questions,
+      questions: questionSource,
       seenIds: appState.storage.seenIds,
       mistakeIds: appState.storage.mistakeIds,
       mode: mode,
       unitFilter: unitFilter,
+      levelFilter: effectiveLevel,
       count: count
     });
 
@@ -663,6 +917,7 @@
     appState.quiz = {
       mode: mode,
       unitFilter: unitFilter,
+      targetLevel: effectiveLevel !== "all" ? effectiveLevel : null,
       questions: pool,
       index: 0,
       answers: {},
@@ -703,7 +958,7 @@
     $("arena-progress-fill").style.width = ((currentNum / total) * 100).toFixed(1) + "%";
     $("quiz-counter").textContent = String(currentNum).padStart(2, "0") + " / " + String(total).padStart(2, "0");
     $("quiz-unit-badge").textContent = getUnitLabel(q.unit);
-    $("quiz-diff-badge").textContent = q.difficulty || "Genel";
+    $("quiz-diff-badge").textContent = (q.level ? q.level + " · " : "") + (q.difficulty || "Genel");
     updateTimerUi();
 
     var isFlagged = Boolean(quiz.flagged[q.id]);
@@ -724,17 +979,47 @@
     }
     $("quiz-nav-strip").innerHTML = dotsHtml.join("");
 
-    // Context box
+    // Editorial Illustrations & Two-Character Speech-Bubble Dialogues
+    var Ill = root.INGStudio && root.INGStudio.Illustrations;
+    var visualSlot = $("question-visual-slot");
+    var scene = Ill && Ill.renderQuestionScene ? Ill.renderQuestionScene(q) : null;
+
+    // Context box (+ reading banner SVG)
     var ctxBox = $("question-context-box");
     if (q.context) {
       ctxBox.classList.remove("hidden");
-      $("question-context-body").textContent = q.context;
+      var bannerHtml = (scene && scene.bannerHtml) ? scene.bannerHtml : "";
+      $("question-context-body").innerHTML = bannerHtml + "<div>" + escapeHtml(q.context) + "</div>";
     } else {
       ctxBox.classList.add("hidden");
     }
 
-    // Prompt
-    $("question-stem").innerHTML = formatPromptHtml(q.prompt);
+    // Visual dialogue stage OR subtle grammar/vocab cue
+    var stemEl = $("question-stem");
+    if (visualSlot) {
+      if (scene && scene.isDialogue) {
+        visualSlot.innerHTML = scene.html;
+        if (scene.remainingPrompt) {
+          stemEl.innerHTML = formatPromptHtml(scene.remainingPrompt);
+          stemEl.classList.remove("hidden");
+        } else {
+          stemEl.innerHTML = "";
+          stemEl.classList.add("hidden");
+        }
+      } else {
+        visualSlot.innerHTML = (scene && scene.cueHtml) ? scene.cueHtml : "";
+        stemEl.innerHTML = formatPromptHtml(q.prompt);
+        stemEl.classList.remove("hidden");
+      }
+    } else {
+      stemEl.innerHTML = formatPromptHtml(q.prompt);
+      stemEl.classList.remove("hidden");
+    }
+
+    // Keep question-scoped pen strokes glued to each question
+    if (root.INGStudio.Scratchpad && root.INGStudio.Scratchpad.setContext) {
+      root.INGStudio.Scratchpad.setContext("q-" + q.id);
+    }
 
     // Options
     var selectedIdx = typeof quiz.answers[q.id] === "number" ? quiz.answers[q.id] : null;
@@ -775,8 +1060,10 @@
       elapsed = quiz.limitSeconds;
     }
 
+    var Auth = root.INGStudio && root.INGStudio.Auth;
+    var isGuest = !(Auth && Auth.isAuthenticated && Auth.isAuthenticated());
     var result = root.INGStudio.Engine.gradeQuiz(quiz.questions, quiz.answers, elapsed);
-    var saved = root.INGStudio.Storage.recordResult(appState.storage, result, quiz.mode);
+    var saved = root.INGStudio.Storage.recordResult(appState.storage, result, quiz.mode, { isGuest: isGuest });
     root.INGStudio.Storage.clearDraft();
 
     appState.storage = saved.state;
@@ -784,6 +1071,43 @@
     appState.lastResult = result;
     appState.lastResultMode = quiz.mode;
     appState.quiz = null;
+
+    var resGateCta = $("results-gate-cta");
+    if (resGateCta) {
+      resGateCta.classList.toggle("hidden", !isGuest);
+    }
+
+    var unlockSlot = $("results-unlock-slot");
+    if (unlockSlot) unlockSlot.innerHTML = "";
+    var M = root.INGStudio && root.INGStudio.Mastery;
+    if (M && quiz.mode !== "mistakes" && result.total >= 10) {
+      var levelToRecord = quiz.targetLevel;
+      if (!levelToRecord && result.items.length > 0) {
+        var firstLvl = result.items[0].question.level;
+        var allSame = result.items.every(function (it) { return it.question.level === firstLvl; });
+        if (allSame) levelToRecord = firstLvl;
+      }
+      if (levelToRecord && M.isLevelUnlocked(appState.storage.mastery, levelToRecord)) {
+        var mRes = M.recordPillarScore(appState.storage.mastery, levelToRecord, "quiz", result.percent);
+        appState.storage = root.INGStudio.Storage.updateMastery(appState.storage, mRes.mastery);
+        if (unlockSlot && root.INGStudio.LearningUI && root.INGStudio.LearningUI.makeUnlockBannerHtml) {
+          unlockSlot.innerHTML = root.INGStudio.LearningUI.makeUnlockBannerHtml(
+            mRes.levelJustMastered,
+            mRes.newlyUnlockedLevel,
+            levelToRecord,
+            "Test",
+            result.percent
+          );
+        }
+        if (mRes.newlyUnlockedLevel) {
+          showToast(mRes.newlyUnlockedLevel + " seviyesi açıldı!");
+        }
+      }
+    }
+
+    if (!isGuest && Auth && Auth.pushCloudProgress) {
+      Auth.pushCloudProgress(appState.storage).catch(function () {});
+    }
 
     var hasIssues = result.wrong + result.blank > 0;
     appState.reviewTab = hasIssues ? "wrong" : "all";
@@ -1187,6 +1511,10 @@
       if (targetView === "lobby") {
         renderLobby();
         switchView("lobby");
+      } else if (targetView === "matching") {
+        if (root.INGStudio.LearningUI) root.INGStudio.LearningUI.startMatching();
+      } else if (targetView === "translation") {
+        if (root.INGStudio.LearningUI) root.INGStudio.LearningUI.startTranslation();
       } else if (targetView === "units") {
         renderUnitsView();
         switchView("units");
@@ -1196,6 +1524,15 @@
       } else if (targetView === "rules") {
         renderRulesView();
         switchView("rules");
+      } else if (targetView === "translator") {
+        if (root.INGStudio.ContextEngine && root.INGStudio.ContextEngine.render) {
+          root.INGStudio.ContextEngine.render();
+        }
+        switchView("translator");
+      } else if (targetView === "speaking") {
+        if (root.INGStudio.SpeakingUI && root.INGStudio.SpeakingUI.startSpeaking) {
+          root.INGStudio.SpeakingUI.startSpeaking();
+        }
       }
     });
 
@@ -1215,6 +1552,17 @@
     if (heroStart) {
       heroStart.addEventListener("click", function () {
         $("btn-start-quiz").click();
+      });
+    }
+    var heroTranslator = $("btn-hero-translator");
+    if (heroTranslator) {
+      heroTranslator.addEventListener("click", function () {
+        root.INGStudio.Effects.Sound.click(appState.storage.soundEnabled);
+        if (root.INGStudio.ContextEngine && root.INGStudio.ContextEngine.openWithQuery) {
+          root.INGStudio.ContextEngine.openWithQuery("");
+        } else {
+          switchView("translator");
+        }
       });
     }
     var heroExplore = $("btn-hero-explore");
@@ -1241,6 +1589,25 @@
     }
 
     // Lobby controls
+    var lobbyLevelChips = $("lobby-level-chips");
+    if (lobbyLevelChips) {
+      lobbyLevelChips.addEventListener("click", function (e) {
+        var chip = e.target.closest("[data-level]");
+        if (!chip) return;
+        var nextLvl = chip.getAttribute("data-level") || "A1";
+        var M = root.INGStudio && root.INGStudio.Mastery;
+        if (nextLvl !== "all" && M && !M.isLevelUnlocked(appState.storage.mastery, nextLvl)) {
+          if (root.INGStudio.LearningUI && root.INGStudio.LearningUI.openPlacementPrompt) {
+            root.INGStudio.LearningUI.openPlacementPrompt(nextLvl);
+          }
+          return;
+        }
+        appState.levelFilter = nextLvl;
+        root.INGStudio.Effects.Sound.click(appState.storage.soundEnabled);
+        renderLobby();
+      });
+    }
+
     document.querySelector(".mode-switch").addEventListener("click", function (e) {
       var btn = e.target.closest("[data-mode]");
       if (!btn) return;
@@ -1385,7 +1752,7 @@
         confirmText: "Evet, Sıfırla",
         danger: true,
         onConfirm: function () {
-          appState.storage = root.INGStudio.Storage.resetAll();
+          appState.storage = root.INGStudio.Storage.resetAll(true);
           renderLobby();
           showToast("Cihaz ilerlemesi sıfırlandı.");
         }
@@ -1545,6 +1912,13 @@
         if (e.key === "Escape") closeBackupModal();
         return;
       }
+      if (appState.view === "auth") {
+        if (e.key === "Escape") {
+          renderLobby();
+          switchView("lobby");
+        }
+        return;
+      }
       if (appState.view !== "quiz" || !appState.quiz) return;
       var key = e.key.toLowerCase();
       if (key === "1" || key === "a") selectOption(0);
@@ -1560,27 +1934,319 @@
     });
   }
 
-  function initHeroVideo() {
-    var vid = $("hero-video");
-    if (!vid) return;
-    var reduced = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      try { vid.pause(); } catch (e) {}
-      return;
+  function bindAuthEvents() {
+    var navAdminBtn = $("btn-nav-admin");
+    if (navAdminBtn) {
+      navAdminBtn.addEventListener("click", function () {
+        root.INGStudio.Effects.Sound.click(appState.storage.soundEnabled);
+        if (root.INGStudio.Admin && root.INGStudio.Admin.open) {
+          root.INGStudio.Admin.open();
+        }
+      });
     }
-    vid.muted = true;
-    var p = vid.play();
-    if (p && typeof p.catch === "function") {
-      p.catch(function () {});
+
+    var menuAdminBtn = $("btn-account-admin");
+    if (menuAdminBtn) {
+      menuAdminBtn.addEventListener("click", function () {
+        var menu = $("account-menu");
+        if (menu) menu.hidden = true;
+        if (root.INGStudio.Admin && root.INGStudio.Admin.open) {
+          root.INGStudio.Admin.open();
+        }
+      });
+    }
+
+    var navTransBtn = $("btn-nav-translator");
+    if (navTransBtn) {
+      navTransBtn.addEventListener("click", function () {
+        root.INGStudio.Effects.Sound.click(appState.storage.soundEnabled);
+        if (root.INGStudio.ContextEngine && root.INGStudio.ContextEngine.openWithQuery) {
+          root.INGStudio.ContextEngine.openWithQuery("");
+        } else {
+          switchView("translator");
+        }
+      });
+    }
+
+    var navAuthBtn = $("btn-nav-auth");
+    if (navAuthBtn) {
+      navAuthBtn.addEventListener("click", function () {
+        root.INGStudio.Effects.Sound.click(appState.storage.soundEnabled);
+        openAuthView({ gateReason: null, tab: "signin" });
+      });
+    }
+
+    var resultsAuthBtn = $("btn-results-open-auth");
+    if (resultsAuthBtn) {
+      resultsAuthBtn.addEventListener("click", function () {
+        openAuthView({ gateReason: "free-limit", tab: "signup" });
+      });
+    }
+
+    var accountChipBtn = $("btn-account-chip");
+    if (accountChipBtn) {
+      accountChipBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var menu = $("account-menu");
+        if (!menu) return;
+        var nextHidden = !menu.hidden;
+        menu.hidden = nextHidden;
+        accountChipBtn.setAttribute("aria-expanded", nextHidden ? "false" : "true");
+      });
+    }
+
+    document.addEventListener("click", function (e) {
+      var menu = $("account-menu");
+      if (menu && !menu.hidden && !e.target.closest("#account-chip-wrap")) {
+        menu.hidden = true;
+        var chip = $("btn-account-chip");
+        if (chip) chip.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    var syncBtn = $("btn-account-sync");
+    if (syncBtn) {
+      syncBtn.addEventListener("click", async function () {
+        var Auth = root.INGStudio.Auth;
+        $("account-menu").hidden = true;
+        if (!Auth || !Auth.isConfigured()) {
+          showToast("Yerel önizleme modundasın — Supabase bağlandığında bulut eşitleme aktif olur.");
+          return;
+        }
+        try {
+          var cloud = await Auth.pullCloudProgress();
+          if (cloud) {
+            appState.storage = root.INGStudio.Storage.save(Auth.mergeProgress(appState.storage, cloud));
+          }
+          await Auth.pushCloudProgress(appState.storage);
+          renderLobby();
+          showToast("İlerleme bulutla eşitlendi.");
+        } catch (err) {
+          showToast("Bulut eşitleme başarısız oldu.");
+        }
+      });
+    }
+
+    var logoutBtn = $("btn-account-logout");
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", async function () {
+        $("account-menu").hidden = true;
+        if (root.INGStudio.Auth) {
+          await root.INGStudio.Auth.signOut();
+        }
+        syncAccountUi();
+        renderLobby();
+        showToast("Çıkış yapıldı.");
+      });
+    }
+
+    var authTabBtns = document.querySelectorAll("[data-auth-tab]");
+    for (var at = 0; at < authTabBtns.length; at++) {
+      authTabBtns[at].addEventListener("click", function (e) {
+        appState.authTab = e.currentTarget.getAttribute("data-auth-tab") || "signup";
+        syncAuthFormUi();
+      });
+    }
+
+    var authBackBtn = $("auth-back-lobby");
+    if (authBackBtn) {
+      authBackBtn.addEventListener("click", function () {
+        renderLobby();
+        switchView("lobby");
+      });
+    }
+
+    var authForm = $("auth-form");
+    if (authForm) {
+      authForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var Auth = root.INGStudio.Auth;
+        var name = ($("auth-name").value || "").trim();
+        var email = ($("auth-email").value || "").trim();
+        var password = $("auth-password").value || "";
+
+        if (!email || password.length < 6) {
+          showAuthAlert("Lütfen geçerli bir e-posta ve en az 6 karakterli şifre gir.", "error");
+          return;
+        }
+
+        if (!Auth || !Auth.isConfigured()) {
+          showAuthAlert("Supabase henüz bağlı değil. Hemen denemek için aşağıdaki 'Yerel Önizleme ile Devam Et' düğmesini kullanabilirsin.", "info");
+          return;
+        }
+
+        var submitBtn = $("auth-submit-btn");
+        submitBtn.disabled = true;
+        try {
+          var res = appState.authTab === "signup"
+            ? await Auth.signUp(email, password, name || email.split("@")[0])
+            : await Auth.signIn(email, password);
+          if (res.error) {
+            showAuthAlert(res.error, "error");
+          } else if (res.needsEmailConfirm) {
+            showAuthAlert("Kayıt oluşturuldu! E-posta kutundaki doğrulama linkine tıkladıktan sonra giriş yapabilirsin.", "success");
+          } else if (res.user) {
+            await handlePostAuthSuccess(res.user);
+          }
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    }
+
+    var authGoogleBtn = $("auth-google-btn");
+    if (authGoogleBtn) {
+      authGoogleBtn.addEventListener("click", async function () {
+        var Auth = root.INGStudio.Auth;
+        if (!Auth) return;
+        var res = await Auth.signInWithGoogle();
+        if (res && res.error) {
+          showAuthAlert(res.error, "info");
+        }
+      });
+    }
+
+    var authPreviewBtn = $("auth-preview-btn");
+    if (authPreviewBtn) {
+      authPreviewBtn.addEventListener("click", async function () {
+        var Auth = root.INGStudio.Auth;
+        if (!Auth) return;
+        var name = ($("auth-name").value || "").trim() || "Misafir Öğrenci";
+        var email = ($("auth-email").value || "").trim() || "onizleme@englistudy.local";
+        var user = Auth.signInPreviewLocal(name, email);
+        await handlePostAuthSuccess(user);
+      });
     }
   }
+
+  function initHeroVideo(customId, customStart) {
+    var frame = $("hero-yt-frame");
+    if (!frame) return;
+    var reduced = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+    // Only load YouTube embed when served over http(s) so file:// stays quiet & offline-clean
+    var proto = root.location && root.location.protocol;
+    if (proto !== "http:" && proto !== "https:") return;
+
+    // Verified embeddable B&W noir rainy London ambience (Watched Walker, start=45s)
+    var ytId = (typeof customId === "string" && /^[A-Za-z0-9_-]{11}$/.test(customId.trim()))
+      ? customId.trim()
+      : "Ueqm3PQKYPk";
+    var startSec = (typeof customStart === "number" && isFinite(customStart) && customStart >= 0)
+      ? Math.floor(customStart)
+      : 45;
+    var key = ytId + ":" + startSec;
+    if (appState.currentHeroVideoKey === key && frame.src) return;
+    appState.currentHeroVideoKey = key;
+
+    var src = "https://www.youtube-nocookie.com/embed/" + ytId +
+      "?autoplay=1&mute=1&loop=1&playlist=" + ytId +
+      "&start=" + startSec + "&controls=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&disablekb=1";
+    frame.src = src;
+  }
+
+  root.INGStudio = root.INGStudio || {};
+  root.INGStudio.AppBridge = {
+    getState: function () { return appState.storage; },
+    saveState: function (next) { appState.storage = root.INGStudio.Storage.save(next); },
+    getSelectedLevel: function () { return appState.levelFilter; },
+    checkGuestGate: function (onAfterAuth) {
+      var Auth = root.INGStudio && root.INGStudio.Auth;
+      var isAuthed = Boolean(Auth && Auth.isAuthenticated && Auth.isAuthenticated());
+      var freeLimit = (root.EngliStudyConfig && typeof root.EngliStudyConfig.guestFreeTests === "number")
+        ? root.EngliStudyConfig.guestFreeTests
+        : 1;
+      if (!isAuthed && (appState.storage.guestTestsCompleted || 0) >= freeLimit) {
+        appState.pendingActionAfterAuth = onAfterAuth || null;
+        openAuthView({ gateReason: "free-limit", tab: "signup" });
+        showToast("İlk ücretsiz çalışmanı tamamladın. Devam etmek için kayıt ol veya giriş yap.");
+        return false;
+      }
+      return true;
+    },
+    markGuestActivityDone: function () {
+      var Auth = root.INGStudio && root.INGStudio.Auth;
+      var isAuthed = Boolean(Auth && Auth.isAuthenticated && Auth.isAuthenticated());
+      if (!isAuthed) {
+        appState.storage = root.INGStudio.Storage.incrementGuestCount(appState.storage);
+      }
+    },
+    syncCloud: function () {
+      var Auth = root.INGStudio && root.INGStudio.Auth;
+      if (Auth && Auth.isAuthenticated && Auth.isAuthenticated() && Auth.pushCloudProgress) {
+        Auth.pushCloudProgress(appState.storage).catch(function () {});
+      }
+    },
+    switchView: switchView,
+    renderLobby: renderLobby,
+    showToast: showToast,
+    openModal: openModal,
+    applyHeroVideo: function (vid, startSec) {
+      initHeroVideo(vid, startSec);
+    },
+    refreshAfterContentChange: function () {
+      syncTopbar();
+      if (appState.view === "lobby") renderLobby();
+      else if (appState.view === "units") renderUnitsView();
+      else if (appState.view === "rules") renderRulesView();
+    },
+    openAdmin: function () {
+      if (root.INGStudio.Admin && root.INGStudio.Admin.open) {
+        root.INGStudio.Admin.open();
+      }
+    },
+    openTranslator: function (query) {
+      if (root.INGStudio.ContextEngine && root.INGStudio.ContextEngine.openWithQuery) {
+        root.INGStudio.ContextEngine.openWithQuery(query || "");
+      } else {
+        switchView("translator");
+      }
+    },
+    startLevelQuiz: function (lvl) {
+      appState.levelFilter = lvl;
+      startQuiz(appState.mode, "all");
+    }
+  };
 
   function init() {
     appState.storage = root.INGStudio.Storage.load();
     root.INGStudio.Effects.bindTilt($("lobby-mastery-card"));
     root.INGStudio.Effects.bindTilt($("results-score-card"));
     bindEvents();
+    bindAuthEvents();
+    if (root.INGStudio.LearningUI && root.INGStudio.LearningUI.bindEvents) {
+      root.INGStudio.LearningUI.bindEvents();
+    }
+    if (root.INGStudio.Scratchpad && root.INGStudio.Scratchpad.init) {
+      root.INGStudio.Scratchpad.init();
+    }
+    if (root.INGStudio.SelectionTranslator && root.INGStudio.SelectionTranslator.init) {
+      root.INGStudio.SelectionTranslator.init();
+    }
+    if (root.INGStudio.ContextEngine && root.INGStudio.ContextEngine.init) {
+      root.INGStudio.ContextEngine.init();
+    }
+    if (root.INGStudio.SpeakingUI && root.INGStudio.SpeakingUI.bindEvents) {
+      root.INGStudio.SpeakingUI.bindEvents();
+    }
+    if (root.INGStudio.QuickDock && root.INGStudio.QuickDock.init) {
+      root.INGStudio.QuickDock.init();
+    }
     initHeroVideo();
+    if (root.INGStudio.Admin) {
+      if (root.INGStudio.Admin.snapshotStatics) root.INGStudio.Admin.snapshotStatics();
+      if (root.INGStudio.Admin.bindAnnouncementClose) root.INGStudio.Admin.bindAnnouncementClose();
+    }
+    if (root.INGStudio.Auth && root.INGStudio.Auth.init) {
+      root.INGStudio.Auth.init(function () {
+        syncAccountUi();
+      });
+    }
+    if (root.INGStudio.Auth && root.INGStudio.Auth.fetchPublicSiteBundle && root.INGStudio.Admin && root.INGStudio.Admin.applySiteBundle) {
+      root.INGStudio.Auth.fetchPublicSiteBundle().then(function (bundle) {
+        root.INGStudio.Admin.applySiteBundle(bundle);
+      }).catch(function () {});
+    }
     renderLobby();
     switchView("lobby");
     checkHashImport();

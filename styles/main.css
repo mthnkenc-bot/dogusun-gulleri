@@ -130,7 +130,8 @@ a:focus-visible {
 }
 
 .brand-btn:hover .brand-mark {
-  transform: scale(1.04);
+  transform: rotate(-6deg) scale(1.06);
+  box-shadow: 0 0 24px rgba(255, 138, 61, 0.34);
 }
 
 .brand-mark {

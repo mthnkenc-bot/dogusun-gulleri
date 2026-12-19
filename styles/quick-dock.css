@@ -1,0 +1,289 @@
+/* Englisheesh — Hero Sağ Kişiselleştirilebilir Hızlı Menü (#hero-quick-dock) */
+
+.hero-landing-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 390px);
+  gap: 36px;
+  align-items: center;
+}
+
+.hero-dock-card {
+  --dock-accent: #D92632;
+  position: relative;
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(23, 25, 31, 0.78), rgba(14, 16, 22, 0.82));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid color-mix(in srgb, var(--dock-accent) 42%, rgba(232, 230, 225, 0.14));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  padding: 20px;
+  overflow: hidden;
+  transition: border-color var(--t-base) var(--ease-out), box-shadow var(--t-base) var(--ease-out);
+}
+
+.hero-dock-card::before {
+  content: "";
+  position: absolute;
+  top: -60px;
+  right: -60px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: var(--dock-accent);
+  opacity: 0.18;
+  filter: blur(50px);
+  pointer-events: none;
+}
+
+.hero-dock-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.hero-dock-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-dock-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dock-accent);
+}
+
+.hero-dock-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.hero-dock-gear {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all var(--t-fast) var(--ease-out);
+}
+
+.hero-dock-gear:hover,
+.hero-dock-gear.is-active {
+  border-color: var(--dock-accent);
+  background: color-mix(in srgb, var(--dock-accent) 22%, transparent);
+}
+
+.hero-dock-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.hero-dock-tile {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(232, 230, 225, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--t-fast) var(--ease-out);
+  min-width: 0;
+}
+
+.hero-dock-tile:hover {
+  transform: translateY(-1px);
+  border-color: var(--dock-accent);
+  background: color-mix(in srgb, var(--dock-accent) 18%, rgba(255, 255, 255, 0.04));
+}
+
+.hero-dock-tile-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--dock-accent) 22%, rgba(255, 255, 255, 0.04));
+  color: var(--dock-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.9rem;
+}
+
+.hero-dock-tile-lbl {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Guest Locked Translucent State */
+.hero-dock-card.is-locked .hero-dock-content {
+  filter: blur(4px);
+  opacity: 0.42;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hero-dock-lock-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  gap: 10px;
+  background: linear-gradient(180deg, rgba(14, 16, 22, 0.38), rgba(14, 16, 22, 0.68));
+}
+
+.hero-dock-lock-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+}
+
+.hero-dock-lock-overlay strong {
+  font-size: 1rem;
+  color: #FFFFFF;
+}
+
+.hero-dock-lock-overlay p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  max-width: 260px;
+}
+
+/* Customization Drawer */
+.hero-dock-drawer {
+  position: relative;
+  z-index: 1;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero-dock-sec-lbl {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.hero-dock-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hero-dock-chip {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all var(--t-fast) var(--ease-out);
+}
+
+.hero-dock-chip.is-active {
+  border-color: var(--dock-accent);
+  background: color-mix(in srgb, var(--dock-accent) 22%, transparent);
+  color: #FFFFFF;
+}
+
+.hero-dock-palette {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hero-dock-swatch {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  padding: 0;
+  transition: transform var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+}
+
+.hero-dock-swatch.is-active {
+  border-color: #FFFFFF;
+  box-shadow: 0 0 0 2px var(--dock-accent);
+  transform: scale(1.1);
+}
+
+.hero-dock-color-input {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+@media (max-width: 960px) {
+  .hero-landing-inner {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-top: 36px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-dock-card {
+    padding: 16px;
+  }
+  .hero-dock-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .hero-dock-tile {
+    padding: 9px 10px;
+    font-size: 0.78rem;
+  }
+}

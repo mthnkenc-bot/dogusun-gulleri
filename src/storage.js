@@ -1,16 +1,32 @@
 (function (root) {
   "use strict";
 
-  var STORAGE_KEY = "dogusun_gulleri_ing203_final_v1";
-  var DRAFT_KEY = "dogusun_gulleri_ing203_draft_v1";
+  var STORAGE_KEY = "englistudy_progress_v1";
+  var LEGACY_STORAGE_KEY = "dogusun_gulleri_ing203_final_v1";
+  var DRAFT_KEY = "englistudy_draft_v1";
   var B64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+  function normalizeMastery(raw) {
+    var M = root.INGStudio && root.INGStudio.Mastery;
+    if (M && typeof M.normalizeMastery === "function") {
+      return M.normalizeMastery(raw);
+    }
+    return raw && typeof raw === "object" ? raw : {
+      A1: { unlocked: true, passed: false, skippedViaExam: false, quizBest: 0, matchingBest: 0, translationBest: 0 },
+      A2: { unlocked: false, passed: false, skippedViaExam: false, quizBest: 0, matchingBest: 0, translationBest: 0 },
+      B1: { unlocked: false, passed: false, skippedViaExam: false, quizBest: 0, matchingBest: 0, translationBest: 0 },
+      B2: { unlocked: false, passed: false, skippedViaExam: false, quizBest: 0, matchingBest: 0, translationBest: 0 }
+    };
+  }
 
   function defaultState() {
     return {
       seenIds: [],
       mistakeIds: [],
       history: [],
-      soundEnabled: true
+      soundEnabled: true,
+      guestTestsCompleted: 0,
+      mastery: normalizeMastery(null)
     };
   }
 
@@ -30,14 +46,18 @@
 
   function load() {
     try {
-      var raw = root.localStorage.getItem(STORAGE_KEY);
+      var raw = root.localStorage.getItem(STORAGE_KEY) || root.localStorage.getItem(LEGACY_STORAGE_KEY);
       if (!raw) return defaultState();
       var parsed = JSON.parse(raw);
       return {
         seenIds: sanitizeIds(parsed.seenIds),
         mistakeIds: sanitizeIds(parsed.mistakeIds),
         history: Array.isArray(parsed.history) ? parsed.history.slice(-30) : [],
-        soundEnabled: parsed.soundEnabled !== false
+        soundEnabled: parsed.soundEnabled !== false,
+        guestTestsCompleted: typeof parsed.guestTestsCompleted === "number" && parsed.guestTestsCompleted >= 0
+          ? Math.floor(parsed.guestTestsCompleted)
+          : 0,
+        mastery: normalizeMastery(parsed.mastery)
       };
     } catch (e) {
       return defaultState();
@@ -53,12 +73,15 @@
     return state;
   }
 
-  function recordResult(state, result, mode) {
+  function recordResult(state, result, mode, options) {
+    var isGuest = Boolean(options && options.isGuest);
     var next = {
       seenIds: sanitizeIds(state.seenIds),
       mistakeIds: sanitizeIds(state.mistakeIds),
       history: Array.isArray(state.history) ? state.history.slice(-29) : [],
-      soundEnabled: state.soundEnabled !== false
+      soundEnabled: state.soundEnabled !== false,
+      guestTestsCompleted: (typeof state.guestTestsCompleted === "number" ? state.guestTestsCompleted : 0) + (isGuest ? 1 : 0),
+      mastery: normalizeMastery(state.mastery)
     };
 
     var seenMap = {};
@@ -123,7 +146,9 @@
       seenIds: [],
       mistakeIds: sanitizeIds(state.mistakeIds),
       history: Array.isArray(state.history) ? state.history.slice() : [],
-      soundEnabled: state.soundEnabled !== false
+      soundEnabled: state.soundEnabled !== false,
+      guestTestsCompleted: typeof state.guestTestsCompleted === "number" ? state.guestTestsCompleted : 0,
+      mastery: normalizeMastery(state.mastery)
     };
     return save(next);
   }
@@ -141,14 +166,46 @@
       }),
       mistakeIds: sanitizeIds(state.mistakeIds),
       history: Array.isArray(state.history) ? state.history.slice() : [],
-      soundEnabled: state.soundEnabled !== false
+      soundEnabled: state.soundEnabled !== false,
+      guestTestsCompleted: typeof state.guestTestsCompleted === "number" ? state.guestTestsCompleted : 0,
+      mastery: normalizeMastery(state.mastery)
     };
     return save(next);
   }
 
-  function resetAll() {
+  function updateMastery(state, nextMastery) {
+    var next = {
+      seenIds: sanitizeIds(state.seenIds),
+      mistakeIds: sanitizeIds(state.mistakeIds),
+      history: Array.isArray(state.history) ? state.history.slice(-30) : [],
+      soundEnabled: state.soundEnabled !== false,
+      guestTestsCompleted: typeof state.guestTestsCompleted === "number" ? state.guestTestsCompleted : 0,
+      mastery: normalizeMastery(nextMastery)
+    };
+    return save(next);
+  }
+
+  function incrementGuestCount(state) {
+    var next = {
+      seenIds: sanitizeIds(state.seenIds),
+      mistakeIds: sanitizeIds(state.mistakeIds),
+      history: Array.isArray(state.history) ? state.history.slice(-30) : [],
+      soundEnabled: state.soundEnabled !== false,
+      guestTestsCompleted: (typeof state.guestTestsCompleted === "number" ? state.guestTestsCompleted : 0) + 1,
+      mastery: normalizeMastery(state.mastery)
+    };
+    return save(next);
+  }
+
+  function resetAll(keepGuestCount) {
     clearDraft();
+    var prevGuest = 0;
+    if (keepGuestCount) {
+      var cur = load();
+      prevGuest = typeof cur.guestTestsCompleted === "number" ? cur.guestTestsCompleted : 0;
+    }
     var fresh = defaultState();
+    fresh.guestTestsCompleted = prevGuest;
     return save(fresh);
   }
 
@@ -343,7 +400,7 @@
     }
     payload.push(sum);
 
-    return "DG1-" + bytesToBase64Url(payload);
+    return "ES1-" + bytesToBase64Url(payload);
   }
 
   function parseProgressCode(rawInput, questions) {
@@ -358,7 +415,7 @@
       text = stopMatch ? stopMatch[1] : "";
     }
 
-    if (text.indexOf("DG1-") !== 0) return fail;
+    if (text.indexOf("ES1-") !== 0 && text.indexOf("DG1-") !== 0) return fail;
     var encoded = text.slice(4);
     var bytes = base64UrlToBytes(encoded);
     if (!bytes || bytes.length < 3) return fail;
@@ -408,7 +465,9 @@
       seenIds: sanitizeIds(parsed.seenIds),
       mistakeIds: sanitizeIds(parsed.mistakeIds),
       history: Array.isArray(currentState && currentState.history) ? currentState.history.slice(-30) : [],
-      soundEnabled: currentState ? currentState.soundEnabled !== false : true
+      soundEnabled: currentState ? currentState.soundEnabled !== false : true,
+      guestTestsCompleted: currentState && typeof currentState.guestTestsCompleted === "number" ? currentState.guestTestsCompleted : 0,
+      mastery: normalizeMastery(currentState && currentState.mastery)
     };
     save(next);
     return {
@@ -433,7 +492,9 @@
     clearDraft: clearDraft,
     exportProgress: exportProgress,
     parseProgressCode: parseProgressCode,
-    importProgress: importProgress
+    importProgress: importProgress,
+    updateMastery: updateMastery,
+    incrementGuestCount: incrementGuestCount
   };
 
   root.INGStudio = root.INGStudio || {};

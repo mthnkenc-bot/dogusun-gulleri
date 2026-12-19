@@ -3,9 +3,9 @@
 
   var data = {
   "meta": {
-    "brand": "DOĞUŞUN GÜLLERİ",
-    "course": "ING 203",
-    "subtitle": "Doğuş Üniversitesi · ING 203 Final",
+    "brand": "Englisheesh",
+    "course": "A1–B2 PRATİK",
+    "subtitle": "Genel İngilizce Pratik Stüdyosu",
     "isDraft": false,
     "defaultQuizSize": 10,
     "examQuizSize": 20,
@@ -17,42 +17,42 @@
       "label": "Comparatives & as...as",
       "short": "Comparatives",
       "icon": "sliders",
-      "description": "Ünite 7 · -er than, more ... than, better/worse ve (not) as ... as karşılaştırmaları."
+      "description": "A2 · -er than, more ... than, better/worse ve (not) as ... as karşılaştırmaları."
     },
     {
       "id": "describe",
       "label": "be like & look like",
       "short": "be / look like",
       "icon": "user",
-      "description": "Ünite 8 · Kişilik, dış görünüş, aile benzerliği ve kıyafet/sıfat kelimeleri."
+      "description": "A1–A2 · Kişilik, dış görünüş, aile benzerliği ve kıyafet/sıfat kelimeleri."
     },
     {
       "id": "can-places",
       "label": "can / can't & Places",
       "short": "can & Places",
       "icon": "map-pin",
-      "description": "Ünite 9–10 · İzin/yasak, telefon kalıpları, there is/are ve some/any."
+      "description": "A1–A2 · İzin/yasak, telefon kalıpları, there is/are ve some/any."
     },
     {
       "id": "past",
       "label": "Simple Past (was/were & did)",
       "short": "Simple Past",
       "icon": "clock",
-      "description": "Ünite 11 · Geçmiş zaman fiilleri (V2), did/didn't + V1, was/were ve tatil kelimeleri."
+      "description": "A2 · Geçmiş zaman fiilleri (V2), did/didn't + V1, was/were ve tatil kelimeleri."
     },
     {
       "id": "future-grammar",
-      "label": "be going to & Karma Gramer",
+      "label": "be going to & Temel Gramer",
       "short": "Going to & Gramer",
       "icon": "calendar",
-      "description": "Ünite 12 & Temel Tekrar · Gelecek planları, soru kelimeleri ve Present Simple/Continuous."
+      "description": "A1–A2 · Gelecek planları, soru kelimeleri ve Present Simple/Continuous."
     },
     {
       "id": "reading",
-      "label": "Okuma & Smart Choice Final",
-      "short": "Okuma & Final",
+      "label": "A2 Okuma Parçası · Prag",
+      "short": "Okuma A2",
       "icon": "book",
-      "description": "Smart Choice 1 Resmi Final · My Vacation in Prague okuma parçası ve True/False analizi."
+      "description": "A2 · My Vacation in Prague okuma parçası ve True/False anlama analizi."
     }
   ],
   "questions": [
